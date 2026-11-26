@@ -19,7 +19,7 @@ x_test=test_data.drop(columns=["Outcome"])
 y_test=test_data["Outcome"]
 
 #LR
-lr=Pipeline([("scaler",StandardScaler()),("model",LogisticRegression(max_iter=1000))])
+lr=Pipeline([("scaler",StandardScaler()),("model",LogisticRegression(max_iter=1))])
 
 #RF
 rf=RandomForestClassifier(n_estimators=100,random_state=42)

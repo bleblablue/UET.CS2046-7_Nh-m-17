@@ -17,7 +17,7 @@ y_train = train_data["Outcome"]
 x_test = test_data.drop(columns=["Outcome"])
 y_test = test_data["Outcome"]
 # lr
-lr = Pipeline([("scaler", StandardScaler()),("model", LogisticRegression(max_iter=1000))])
+lr = Pipeline([("scaler", StandardScaler()),("model", LogisticRegression(max_iter=1))])
 
 # rf
 rf = RandomForestClassifier(n_estimators=100,random_state=42)

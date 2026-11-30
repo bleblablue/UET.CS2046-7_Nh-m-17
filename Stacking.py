@@ -37,6 +37,7 @@ y_test = test_data["Outcome"]
 # 2. XÂY DỰNG HÀM AMNN
 #============================================
 def tao_amnn(so_dac_trung):
+    tf.keras.backend.clear_session() # Xóa trạng thái xây dựng mô hình cũ mà keras đang quản lý
     tf.keras.utils.set_random_seed(42)
 
     layers = tf.keras.layers
@@ -77,7 +78,7 @@ def huan_luyen_tang_1(x_hoc, y_hoc, x_du_doan):
     print("Đang huấn luyện RF.......", flush = True)
 
     model_rf = RandomForestClassifier(
-        n_estimators = 100,
+        n_estimators = 100, # Xây dựng 100 cây quyết định
         random_state = 42,
         n_jobs = -1,
     )
@@ -127,7 +128,7 @@ if len(y_train.unique()) != 2 or y_train.value_counts().min() < 5:
 # Chia tập train thành 5 fold
 chia_fold = StratifiedKFold(
     n_splits = 5,
-    shuffle = True,
+    shuffle = True, # Xáo trộn các mẫu mỗi lớp trước khi chia fold
     random_state = 42,
 )
 
@@ -157,11 +158,13 @@ for fold, (vi_tri_hoc, vi_tri_valid) in enumerate(
     # Ghi xác suất vào đúng vị trí mẫu trong tập train
     x_train_tang_2[vi_tri_valid] = prob_valid
 
-# Hiển thị dữ liệu mới để xem đầu vào tầng 2
+# Tạo bảng dữ liệu mới từ kết quả dự đoán của 3 mô hình để lấy dữ liệu đầu vào cho tầng 2 
 print("\n DỮ LIỆU HUẤN LUYỆN TẦNG 2 - 5 MẪu ĐẦU")
 print(pd.DataFrame(x_train_tang_2, columns = ["RF", "SVM", "AMNN"],).head())
 
-# Huấn luyện LR ở tầng 2
+#=========================================
+# 4. Huấn luyện LR ở tầng 2
+#=========================================
 model_tang_2 = LogisticRegression(
     C = 1.0,
     max_iter = 2000,
@@ -171,7 +174,7 @@ model_tang_2 = LogisticRegression(
 model_tang_2.fit(x_train_tang_2, y_train)
 
 # Huấn luyện lại tầng 1 trên toàn bộ train để dự đoán test
-print("\n===== HUẤN LUYỆN TẦNG 1 TRÊN TOÀN BÔ TRAIN =====")
+print("\n===== HUẤN LUYỆN TẦNG 1 TRÊN TOÀN BỘ TRAIN =====")
 
 x_test_tang_2 = huan_luyen_tang_1(
     x_train,
@@ -179,7 +182,7 @@ x_test_tang_2 = huan_luyen_tang_1(
     x_test
 )
 
-# Tầng 2 nhận ba xác suất và đưa ra dự đoán cuối cùng
+# Tầng 2 nhận ba xác suất của 3 mô hình và đưa ra dự đoán cuối cùng
 y_prob = model_tang_2.predict_proba(x_test_tang_2)[:, 1]
 y_pred = (y_prob >= 0.5).astype(int)
 

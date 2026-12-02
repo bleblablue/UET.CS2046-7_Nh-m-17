@@ -10,12 +10,12 @@
         :root {
             color-scheme: dark;
             --background: #0a111b;
-            --card: #121d2a
-            --input: #0c1521
-            --border: #2d3d4d
-            --text: #eef5fa
-            --muted: #a6b7c7
-            --accent: #63e5d2
+            --card: #121d2a;
+            --input: #0c1521;
+            --border: #2d3d4d;
+            --text: #eef5fa;
+            --muted: #a6b7c7;
+            --accent: #63e5d2;
         }
 
         * {
@@ -292,7 +292,7 @@
             <section class="card">
                 <div class="card-heading">
                     <h2>Chỉ số sức khỏe</h2>
-                    <button type="button" class="sample button" id="sampleButton">
+                    <button type="button" class="sample-button" id="sampleButton">
                         Dùng dữ liệu mẫu
                     </button>
                 </div>
@@ -346,7 +346,7 @@
         const form = document.getElementById("predictionForm");
         const fieldsBox = document.getElementById("fields");
         const submitButton = document.getElementById("submitButton");
-        const sampleButton = document.getElementById("samppleButton");
+        const sampleButton = document.getElementById("sampleButton");
         const statusText = document.getElementById("status");
         const messageText = document.getElementById("message");
         const scoreText = document.getElementById("score");
@@ -355,6 +355,7 @@
         // Giữ yêu cầu đang chạy để hủy khi người dùng sửa dữ liệu
         let activeRequest = null;
 
+        const API_URL = window.GLUCARE_CONFIG?.predictionEndpoint ?? "";
         if (API_URL) {
             document.getElementById("mode").textContent = "Chế độ mô hình"
         }
@@ -374,7 +375,7 @@
             input.id = field.key;
             input.required = true;
             input.autocomplete = "off";
-            input.inputMode = filed.integer ? "numeric" : "decimal";
+            input.inputMode = field.integer ? "numeric" : "decimal";
             input.placeholder = "Ví dụ: " + field.sample.toLocaleString("vi-VN");
 
             wrapper.append(label, input);
@@ -439,14 +440,14 @@
             const values = {};
 
             for (const field of fields) {
-                const input = form.elements[fields.key];
+                const input = form.elements[field.key];
 
                 // Chấp nhận cả 28.5 và 28,5
                 const raw = input.value.trim().replace(",", ".");
                 const value = Number(raw);
                 let error = "";
 
-                if (!/^\d+(?:\.\d+)$/.test(raw) || !Number.isFinite(value)) {
+                if (!/^\d+(?:\.\d+)?$/.test(raw) || !Number.isFinite(value)) {
                     error = "Vui lòng nhập số hợp lệ"
                 } else if (field.integer && !Number.isSafeInteger(value)) {
                     error = "Cần nhập số nguyên";
@@ -461,7 +462,7 @@
                     return null;
                 }
 
-                values[filed.key] = value;
+                values[field.key] = value;
             }
 
             return values;

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glucare | Dự đoán tiểu đường</title>
+
+    <style>
+        /* =========1. Màu sắc và bố cục chung ======== */
+        :root {
+            color-scheme: dark;
+            --background: #0a111b;
+            --card: #121d2a
+            --input: #0c1521
+            --border: #2d3d4d
+            --text: #eef5fa
+            --muted: #a6b7c7
+            --accent: #63e5d2
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height:100vh;
+            background: var(--background);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+            line-height: 1.5;
+        }
+
+        header {
+            background: #101925;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .container {
+            width: min(1100px, 92%);
+            margin: 0 auto;
+        }
+
+        .topbar {
+            min-height: 66px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 750;
+            letter-spacing: -1px;
+        }
+
+        .logo span,
+        h1 span {
+            color: var(--accent);
+        }
+
+        .badge {
+            color: var(--accent);
+            background: #14312f;
+            border: 1px solid #29504b;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 14px;
+        }
+
+        .intro {
+            margin: 38px 0 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: clamp(29px, 4vw, 44px);
+            line-height: 1.2;
+            letter-spacing: -1.4px;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 21px;
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        .card {
+            min-width: 0;
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--card);
+        }
+
+        /* ===== 2. Biểu mẫu nhập 8 chỉ số ===== */
+        .card-heading,
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-heading {
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 17px;
+        }
+
+        .field {
+            min-width: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            color: var(--text);
+            background: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        input::placeholder {
+            color: #8294a6;
+        }
+
+        input:focus,
+        button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .actions {
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px, 15px;
+            background: #1b2937;
+            color: var(--text);
+            font: inherit;
+            font-weight: 600;
+        }
+
+        button:hover {
+            filter: brightness(1.12);
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .sample-button {
+            padding: 7px 11px;
+            color: var(--accent);
+            background: #14312f;
+            font-size: 14px;
+        }
+
+        .primary-button {
+            flex: 1;
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #082825;
+        }
+
+        /* ===== 3. Khu vực kết quả ===== */
+        .result-card {
+            text-align: center;
+        }
+
+        .result-card h2 {
+            text-align: left;
+        }
+
+        .gauge {
+            --progress: 100%;
+            width: 170px;
+            height: 170px;
+            margin: 25px auto 18px;
+            padding: 10px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from -90deg,
+                var(--accent) 0% var(--progress),
+                #283746 var(--progress) 100%
+            );
+        }
+
+        .gauge-center {
+            display: grid;
+            place-content: center;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--card);
+        }
+
+        #score {
+            font-size: 36px;
+            font-weight: 750;
+            line-height: 1.2;
+        }
+
+        .gauge-label {
+            font-size: 13px;
+            color: var(--muted)
+        }
+
+        #status {
+            margin: 0 0 8px;
+            color: var(--accent);
+            font-size: 17px;
+        }
+
+        #message {
+            font-size: 15px;
+        }
+
+        footer {
+            padding: 22px 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 760px){
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .fields {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container topbar">
+            <div class="logo">Glu<span>Care</span></div>
+            <span class="badge" id="mode">Bản demo</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="intro">
+            <h1>Dự đoán nguy cơ <span> tiểu đường</span></h1>
+            <p>Nhập 8 chỉ số theo bộ dữ liệu hoặc dùng hồ sơ mẫu để thử</p>
+        </section>
+
+        <div class="dashboard">
+            <!-- Cột bên trái: nhập dữ liệu -->
+            <section class="card">
+                <div class="card-heading">
+                    <h2>Chỉ số sức khỏe</h2>
+                    <button type="button" class="sample button" id="sampleButton">
+                        Dùng dữ liệu mẫu
+                    </button>
+                </div>
+
+                <form id="predictionForm">
+                    <!-- JavaScript tạo 8 ô nhập tại đây -->
+                    <div class="fields" id="fields"></div>
+
+                    <div class="actions">
+                        <button type="submit" class="primary-button" id="submitButton">
+                            Phân tích
+                        </button>
+                        <button type="reset">Đặt lại</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Cột bên phải: hiển thị kết quả -->
+            <section class="card result-card" aria-live="polite" aria-atomic="true">
+                <h2>Kết quả dự đoán</h2>
+
+                <div class="gauge" id="gauge">
+                    <div class="gauge-center">
+                        <span id="score">--%</span>
+                        <span class="gauge-label">Xác suất dự đoán</span>
+                    </div>
+                </div>
+
+                <h3 id="status">Chờ nhập dữ liệu</h3>
+                <p id="message">Điền các chỉ số rồi bấm "Phân tích".</p>
+            </section>
+        </div>
+
+        <footer>Glucare . Giao diện phục vụ học tập và nghiên cứu.</footer>
+    </main>
+
+    <script>
+        /* ===== 1. Cấu hình API ===== */
+
+        const fields = [
+            {key: "Pregnancies", label: "Số lần mang thai", sample: 2, integer: true},
+            {key: "Glucose", label: "Glucose huyết tương (mg/dL)", sample: 120},
+            {key: "BloodPressure", label: "Huyết áp tâm trương (mmHgg)", sample: 72},
+            {key: "SkinThickness", label: "Độ dày nếp gấp da (mm)", sample: 25},
+            {key: "Insulin", label: "Insulin huyết thanh (μU/mL)", sample: 85},
+            {key: "BMI", label: "Chỉ số BMI (kg/m²)", sample: 28.5},
+            {key: "DiabetesPedigreeFunction", label: "Chỉ số phả hệ tiểu đường (DPF)", sample: 0.42},
+            {key: "Age", label:"Tuổi", sample: 35, integer: true }
+        ];
+
+        const form = document.getElementById("predictionForm");
+        const fieldsBox = document.getElementById("fields");
+        const submitButton = document.getElementById("submitButton");
+        const sampleButton = document.getElementById("samppleButton");
+        const statusText = document.getElementById("status");
+        const messageText = document.getElementById("message");
+        const scoreText = document.getElementById("score");
+        const gauge = document.getElementById("gauge");
+
+        // Giữ yêu cầu đang chạy để hủy khi người dùng sửa dữ liệu
+        let activeRequest = null;
+
+        const API_URL = window.GLUCARE_CONFIG?.predictionEndpoint ?? "";
+        if (API_URL) {
+            document.getElementById("mode").textContent = "Chế độ mô hình"
+        }
+
+        /* ===== 3. Tạo biểu mẫu ===== */ 
+
+        for (const field of fields) {
+            const wrapper = document.createElement("div");
+            wrapper.className = "field";
+
+            const label = document.createElement("label");
+            label.htmlFor = field.key;
+            label.textContent = field.label;
+
+            const input = document.createElement("input");
+            input.type = "text";
+            input.id = field.key;
+            input.required = true;
+            input.autocomplete = "off";
+            input.inputMode = field.integer ? "numeric" : "decimal";
+            input.placeholder = "Ví dụ: " + field.sample.toLocaleString("vi-VN");
+
+            wrapper.append(label, input);
+            fieldsBox.appendChild(wrapper);
+        }
+
+        /* ===== 4. Hiển thị kết quả ===== */ 
+
+        function showResult(title, message, probability = null) {
+            statusText.textContent = title;
+            messageText.textContent = message;
+
+            if (probability == null) {
+                scoreText.textContent = "--%";
+                gauge.style.setProperty("--progress", "0%");
+                return;
+            }
+
+            const percent = probability * 100;
+            scoreText.textContent = percent.toLocaleString("vi-VN", { maximumFractionDigits: 1}) + "%";
+            gauge.style.setProperty("--progress", percent + "%");
+        }
+
+        function cancelRequest() {
+            if (activeRequest) {
+                activeRequest.abort();
+                activeRequest = null;
+            }
+            submitButton.disabled = false;
+        }
+
+        /* ===== 5. Điền dữ liệu mẫu, sửa dữ liệu và đặt lại ===== */ 
+
+        sampleButton.addEventListener("click", () => {cancelRequest();
+            for (const field of fields){
+                const input = form.elements[field.key];
+                input.value = field.sample.toLocaleString("vi-VN");
+                input.setCustomValidity("");
+            }
+
+            showResult("Đã điền dữ liệu mẫu", "Bấm 'Phân tích' để xem kết quả");
+        });
+
+        form.addEventListener("input", (event) => {
+            cancelRequest();
+            event.target.setCustomValidity("");
+            showResult("Chờ phân tích", "Bấm 'Phân tích' để xem kết quả mới");
+        });
+
+        form.addEventListener("reset", () => {
+            cancelRequest();
+            for (const field of fields){
+                form.elements[field.key].setCustomValidity("");
+            }
+
+            showResult("Chờ nhập dữ liệu", "Điền các chỉ số rồi bấm 'Phân tích'");
+        });
+
+        /* ===== 6. Đọc và kiểm tra dữ liệu ===== */ 
+
+        function readFeatures(){
+            const values = {};
+
+            for (const field of fields) {
+                const input = form.elements[fields.key];
+
+                // Chấp nhận cả 28.5 và 28,5
+                const raw = input.value.trim().replace(",", ".");
+                const value = Number(raw);
+                let error = "";
+
+                if (!/^\d+(?:\.\d+)$/.test(raw) || !Number.isFinite(value)) {
+                    error = "Vui lòng nhập số hợp lệ"
+                } else if (field.integer && !Number.isSafeInteger(value)) {
+                    error = "Cần nhập số nguyên";
+                } else if (value === 0 && field.key !== "Pregnancies" && field.key !== "DiabetesPedigreeFunction") {
+                    error = "Vui lòng nhập giá trị lớn hơn 0";
+                }
+
+                input.setCustomValidity(error);
+
+                if (error) {
+                    input.reportValidity();
+                    return null;
+                }
+
+                values[filed.key] = value;
+            }
+
+            return values;
+        }
+
+        /* ===== 7. Xử lý nút "Phân tích" ===== */ 
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const values = readFeatures();
+            if (!values) return;
+
+            if (!API_URL) {
+                const isSample = fields.every(
+                    (field) => values[field.key] === field.sample
+                );
+
+                if (isSample){
+                    showResult("Kết quả minh họa", "32% là giá trị cố định dùng để trình diễn giao diện", 0.32);
+                } else {
+                    showResult("Đã nhận đủ 8 chỉ số", "Cần kết nối API của mô hình để dự đoán cho dữ liệu vừa nhập");
+                }
+                return;
+            }
+
+            // Khi có backend, gửi 8 chỉ số và nhận xác suất Outcome = 1
+            cancelRequest();
+            const controller = new AbortController();
+            activeRequest = controller;
+            submitButton.disabled = true;
+
+            showResult("Đang phân tích", "Đang chờ kết quả");
+            const timeout = setTimeout(() => controller.abort(), 20000);
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json"},
+                    body: JSON.stringify({features:values}),
+                    signal: controller.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error("API trả về lỗi");
+                }
+
+                const data = await response.json();
+                const probability = data.probability;
+
+                if (!Number.isFinite(probability) || probability < 0 || probability > 1){
+                    throw new Error("Xác suất không hợp lệ");
+                }
+
+                if (activeRequest === controller){
+                    showResult("Đã phân tích", "Xác suất thuộc lớp Outcome = 1 do mô hình trả về", probability);
+                }
+            } catch (error){
+                if (activeRequest === controller){
+                    const message = error.name === "AbortError" ? "Mô hình phản hồi quá lâu. Hãy thử lại" : "Hãy kiểm tra địa chỉ API và phản hồi từ máy chủ";
+
+                    showResult("Chưa nhận được kết quả", message);
+                }
+            } finally {
+                clearTimeout(timeout);
+
+                if (activeRequest === controller){
+                    activeRequest = null;
+                    submitButton.disabled = false;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

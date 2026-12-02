@@ -191,6 +191,26 @@ form.addEventListener("submit", async (event) => {
     const values = readValues();
     if (!values) return;
 
+    // Chạy khi chưa có backend
+    if (!endpoint) {
+        const isSample = fields.every(
+            (field) => values[field.key] === field.sample
+        );
+
+        if (isSample) {
+            showResult(
+                "Kết quả minh họa",
+                "32% là giá trị cố định dùng để thử mẫu",
+                0.32
+            );
+        } else {
+            showResult(
+                "Đã nhận đủ 8 chỉ số",
+                "Cần kết nối mô hình "
+            );
+        }
+        return;
+    }
     const controller = new AbortController();
     activeRequest = controller;
     const timeout = setTimeout(() => controller.abort(), 20000);

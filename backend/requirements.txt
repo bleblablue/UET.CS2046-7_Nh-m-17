@@ -1,0 +1,9 @@
+# cac thu vien can cai dat
+fastapi
+uvicorn[standard]
+pandas
+numpy
+scikit-learn
+imbalanced-learn
+joblib
+tensorflow

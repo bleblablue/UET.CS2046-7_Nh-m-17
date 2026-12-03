@@ -338,7 +338,8 @@
             {key: "BloodPressure", label: "Huyết áp tâm trương (mmHgg)", sample: 72},
             {key: "SkinThickness", label: "Độ dày nếp gấp da (mm)", sample: 25},
             {key: "Insulin", label: "Insulin huyết thanh (μU/mL)", sample: 85},
-            {key: "BMI", label: "Chỉ số BMI (kg/m²)", sample: 28.5},
+            {key: "HeightCm", label: "Chiều cao (cm)", sample: 160},
+            {key: "WeightKg", label: "Cân nặng (kg)", sample: 62},
             {key: "DiabetesPedigreeFunction", label: "Chỉ số phả hệ tiểu đường (DPF)", sample: 0.42},
             {key: "Age", label:"Tuổi", sample: 35, integer: true }
         ];
@@ -474,6 +475,20 @@
             const values = readFeatures();
             if (!values) return;
 
+            const heightM = values.HeightCm /100;
+            const bmi = values.WeightKg / (heightM * heightM);
+
+            const modelFeatures = {
+                Pregnancies: values.Pregnancies,
+                Glucose: values.Glucose,
+                BloodPressure: values.BloodPressure,
+                SkinThickness: values.SkinThickness,
+                Insulin: values.Insulin,
+                BMI: bmi,
+                DiabetesPedigreeFunction: values.DiabetesPedigreeFunction,
+                Age: values.Age
+            };
+
             if (!API_URL) {
                 const isSample = fields.every(
                     (field) => values[field.key] === field.sample
@@ -482,7 +497,7 @@
                 if (isSample){
                     showResult("Kết quả minh họa", "32% là giá trị cố định dùng để trình diễn giao diện", 0.32);
                 } else {
-                    showResult("Đã nhận đủ 8 chỉ số", "Cần kết nối API của mô hình để dự đoán cho dữ liệu vừa nhập");
+                    showResult("Đã nhận đủ các chỉ số", "Cần kết nối API của mô hình để dự đoán cho dữ liệu vừa nhập");
                 }
                 return;
             }
@@ -500,7 +515,7 @@
                 const response = await fetch(API_URL, {
                     method: "POST",
                     headers: { "Content-Type": "application/json"},
-                    body: JSON.stringify({features:values}),
+                    body: JSON.stringify({ features:modelFeatures }),
                     signal: controller.signal
                 });
 

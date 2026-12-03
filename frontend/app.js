@@ -205,7 +205,7 @@ form.addEventListener("submit", async (event) => {
             );
         } else {
             showResult(
-                "Đã nhận đủ 8 chỉ số",
+                "Đã nhận đủ các chỉ số",
                 "Cần kết nối mô hình "
             );
         }

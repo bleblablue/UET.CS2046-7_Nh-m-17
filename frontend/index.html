@@ -270,6 +270,52 @@
                 padding: 18px;
             }
         }
+
+        .model-options {
+            margin-top: 20px;
+        }
+
+        .model-options select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--input);
+            color: var(--text);
+            font: inherit;
+        }
+
+        .model-options select:disabled {
+            opacity: 0.5;
+        }
+
+        .model-options .run-all {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        .run-all input {
+            width: 17px;
+            height: 17px;
+            margin: 0;
+            accent-color: var(--accent);
+        }
+
+        #predictionResults {
+            padding: 0;
+            list-style: none;
+        }
+
+        #predictionResults {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
     </style>
 </head>
 
@@ -301,6 +347,29 @@
                     <!-- JavaScript tạo 8 ô nhập tại đây -->
                     <div class="fields" id="fields"></div>
 
+                    <div class="model-options">
+                        <label for="modelSelect">Chọn mô hình dự đoán</label>
+
+                        <select id="modelSelect">
+                            <option value="amnn">AMNN</option>
+                            <option value="svm">SVM</option>
+                            <option value="random_forest">Random Forest</option>
+                            <option value="stacking">Stacking</option>
+                            <option value="logistic_regression">Logistic Regression</option>
+                            <option value="amnn_smote">AMNN_SMOTE</option>
+                            <option value="logistic_regression_smote">Logistic Regression_SMOTE</option>
+                            <option value="random_forest_smote">Random Forest_SMOTE</option>
+                            <option value="svm_smote">SVM_SMOTE</option>
+                            <option value="hard_voting">Hard Voting</option>
+                            <option value="soft_voting">Soft Voting</option>
+                        </select>
+
+                        <label class="run-all" for="runAllModels">
+                            <input type="checkbox" id="runAllModels">
+                            Chạy tất cả mô hình
+                        </label>
+                    </div>
+
                     <div class="actions">
                         <button type="submit" class="primary-button" id="submitButton">
                             Phân tích
@@ -314,15 +383,10 @@
             <section class="card result-card" aria-live="polite" aria-atomic="true">
                 <h2>Kết quả dự đoán</h2>
 
-                <div class="gauge" id="gauge">
-                    <div class="gauge-center">
-                        <span id="score">--%</span>
-                        <span class="gauge-label">Xác suất dự đoán</span>
-                    </div>
-                </div>
+                <h3 id="status">Chờ phân tích</h3>
+                <p id="message">Nhập chỉ số, chọn mô hình rồi bấm "Phân tích"</p>
 
-                <h3 id="status">Chờ nhập dữ liệu</h3>
-                <p id="message">Điền các chỉ số rồi bấm "Phân tích".</p>
+                <ul id="predictionResults"></ul>
             </section>
         </div>
 
@@ -350,8 +414,9 @@
         const sampleButton = document.getElementById("sampleButton");
         const statusText = document.getElementById("status");
         const messageText = document.getElementById("message");
-        const scoreText = document.getElementById("score");
-        const gauge = document.getElementById("gauge");
+        const modelSelect = document.getElementById("modelSelect");
+        const runAllModels = document.getElementById("runAllModels");
+        const predictionResults = document.getElementById("predictionResults");
 
         // Giữ yêu cầu đang chạy để hủy khi người dùng sửa dữ liệu
         let activeRequest = null;
@@ -388,16 +453,27 @@
         function showResult(title, message, probability = null) {
             statusText.textContent = title;
             messageText.textContent = message;
+            predictionResults.replaceChildren();
 
-            if (probability == null) {
-                scoreText.textContent = "--%";
-                gauge.style.setProperty("--progress", "0%");
-                return;
+        }
+
+        function addModelResult(modelName, result) {
+            const row = document.createElement("li");
+
+            if (result === "Có" || result === "Không") {
+                row.textContent = `${modelName} dự đoán: ${result} tiểu đường`;
+
+            } else {
+                row.textContent = `${modelName}: ${result}`;
             }
 
-            const percent = probability * 100;
-            scoreText.textContent = percent.toLocaleString("vi-VN", { maximumFractionDigits: 1}) + "%";
-            gauge.style.setProperty("--progress", percent + "%");
+            predictionResults.appendChild(row);
+        }
+
+        function updateModelSelection() {
+            cancelRequest();
+            modelSelect.disabled = runAllModels.checked;
+            showResult("Chờ phân tích", "Bấm 'Phân tích' để xem kết quả");
         }
 
         function cancelRequest() {
@@ -432,8 +508,12 @@
                 form.elements[field.key].setCustomValidity("");
             }
 
+            modelSelect.disabled = false;
             showResult("Chờ nhập dữ liệu", "Điền các chỉ số rồi bấm 'Phân tích'");
         });
+
+        modelSelect.addEventListener("change", updateModelSelection);
+        runAllModels.addEventListener("change", updateModelSelection);
 
         /* ===== 6. Đọc và kiểm tra dữ liệu ===== */ 
 
@@ -489,60 +569,77 @@
                 Age: values.Age
             };
 
-            if (!API_URL) {
-                const isSample = fields.every(
-                    (field) => values[field.key] === field.sample
-                );
+            cancelRequest();
 
-                if (isSample){
-                    showResult("Kết quả minh họa", "32% là giá trị cố định dùng để trình diễn giao diện", 0.32);
-                } else {
-                    showResult("Đã nhận đủ các chỉ số", "Cần kết nối API của mô hình để dự đoán cho dữ liệu vừa nhập");
-                }
+            const selectedOptions = runAllModels.checked ? Array.from(modelSelect.options) : [modelSelect.selectedOptions[0]];
+
+            if (!API_URL) {
+                const names = selectedOptions.map(option => option.text).join(",");
+                showResult(
+                    "Chưa kết nối mô hình",
+                    `Đã chọn ${name}. Cần kết nối API để nhận kết quả`
+                );
                 return;
             }
 
-            // Khi có backend, gửi 8 chỉ số và nhận xác suất Outcome = 1
-            cancelRequest();
             const controller = new AbortController();
             activeRequest = controller;
             submitButton.disabled = true;
+            showResult("Đang phân tích", "Đang chờ kết quả từ mô hình");
 
-            showResult("Đang phân tích", "Đang chờ kết quả");
-            const timeout = setTimeout(() => controller.abort(), 20000);
+            const timer = setTimeout(() => controller.abort(), 30000);
 
             try {
-                const response = await fetch(API_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json"},
-                    body: JSON.stringify({ features:modelFeatures }),
-                    signal: controller.signal
-                });
+                const results = await Promise.all(
+                    selectedOptions.map(async (option) => {
+                        try {
+                            const response = await fetch(API_URL, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    model: option.value,
+                                    features: modelFeatures
+                                }),
+                                signal: controller.signal
+                            });
 
-                if (!response.ok) {
-                    throw new Error("API trả về lỗi");
+                            if (!response.ok) {
+                                throw new Error("Lỗi phản hồi từ API");
+                            }
+
+                            const data = await response.json();
+
+                            if (data.prediction !== 0 && data.prediction !== 1) {
+                                throw new Error("Thiếu nhãn dự đoán 0 hoặc 1");
+                            }
+
+                            return {
+                                name: option.text,
+                                answer: data.prediction === 1 ? "Có" : "Không"
+                            };
+
+                        } catch (error) {
+                            return {
+                                name: option.text,
+                                answer: controller.signal.aborted ? "Hết thời gian chờ" : "Chưa nhận được kết quả"
+                            };
+                        }
+                    })
+                );
+
+                if (activeRequest !== controller) return;
+
+                const title = runAllModels.checked ? "Kết quả dự đoán của tất cả mô hình" : `Kết quả dự đoán của ${result[0].name}`;
+                showResult(title, "");
+
+                for (const result of results) {
+                    addModelResult(result.name, result.answer);
                 }
 
-                const data = await response.json();
-                const probability = data.probability;
-
-                if (!Number.isFinite(probability) || probability < 0 || probability > 1){
-                    throw new Error("Xác suất không hợp lệ");
-                }
-
-                if (activeRequest === controller){
-                    showResult("Đã phân tích", "Xác suất thuộc lớp Outcome = 1 do mô hình trả về", probability);
-                }
-            } catch (error){
-                if (activeRequest === controller){
-                    const message = error.name === "AbortError" ? "Mô hình phản hồi quá lâu. Hãy thử lại" : "Hãy kiểm tra địa chỉ API và phản hồi từ máy chủ";
-
-                    showResult("Chưa nhận được kết quả", message);
-                }
             } finally {
-                clearTimeout(timeout);
+                clearTimeout(timer);
 
-                if (activeRequest === controller){
+                if (activeRequest === controller) {
                     activeRequest = null;
                     submitButton.disabled = false;
                 }

@@ -393,6 +393,8 @@
         <footer>Glucare . Giao diện phục vụ học tập và nghiên cứu.</footer>
     </main>
 
+    <script src="./config.js"></script>
+
     <script>
         /* ===== 1. Cấu hình API ===== */
 
@@ -577,7 +579,7 @@
                 const names = selectedOptions.map(option => option.text).join(",");
                 showResult(
                     "Chưa kết nối mô hình",
-                    `Đã chọn ${name}. Cần kết nối API để nhận kết quả`
+                    `Đã chọn ${names}. Cần kết nối API để nhận kết quả`
                 );
                 return;
             }
@@ -629,8 +631,9 @@
 
                 if (activeRequest !== controller) return;
 
-                const title = runAllModels.checked ? "Kết quả dự đoán của tất cả mô hình" : `Kết quả dự đoán của ${result[0].name}`;
-                showResult(title, "");
+                const title = runAllModels.checked
+                    ? "Kết quả dự đoán của tất cả mô hình"
+                    : `Kết quả dự đoán của ${results[0].name}`;
 
                 for (const result of results) {
                     addModelResult(result.name, result.answer);

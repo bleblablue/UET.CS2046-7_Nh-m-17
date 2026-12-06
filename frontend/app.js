@@ -122,14 +122,7 @@ function readValues() {
         } else if (field.integer && !Number.isSafeInteger(value)) {
             error = "Vui lòng nhập số nguyên";
 
-        } else if (
-            value === 0 &&
-            field.key !== "Pregnancies" &&
-            field.key !== "DiabetesPedigreeFunction"
-        ) {
-            error = "Vui lòng nhập giá trị lớn hơn 0";
-        }
-
+        } 
         setFieldError(field.key, error);
 
         if (error && !firstInvalid) {

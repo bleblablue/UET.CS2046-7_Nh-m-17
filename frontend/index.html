@@ -321,6 +321,19 @@
             text-align: left;
             overflow-wrap: anywhere;
         }
+
+        #predictionResults .summary-result {
+            margin-top: 8px;
+            background: #14312f;
+            border-color: var(--accent);
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .summary-warning {
+            font-size: 13px;
+            color: #eabf76;
+        }
     </style>
 </head>
 
@@ -464,32 +477,47 @@
 
         }
 
-        function addModelResult(item) {
+        function addModelResult(result) {
             const row = document.createElement("li");
 
-            const modelName = item.model_name || item.model || "Model";
+            const modelName =
+                result.model_name || result.model || "Model";
 
-            if (item.error || ![0, 1].includes(item.prediction)) {
+            if (result.prediction === 1) {
                 row.textContent =
-                    `${modelName}: ${item.error || "Không có kết quả"}`;
+                    `Mô hình "${modelName}" dự đoán bạn có nguy cơ bị tiểu đường.`;
+
+            } else if (result.prediction === 0) {
+                row.textContent =
+                    `Mô hình "${modelName}" dự đoán bạn không bị tiểu đường.`;
+
             } else {
-                const predictionText =
-                    item.prediction === 1
-                        ? "Outcome = 1"
-                        : "Outcome = 0";
-
-                const probabilityText =
-                    Number.isFinite(item.probability)
-                        ? ` | Điểm ước lượng P(Outcome = 1): ${
-                            (item.probability * 100).toFixed(1)
-                        }%`
-                        : " | Không có xác suất đầu ra";
-
                 row.textContent =
-                    `${modelName}: ${predictionText}${probabilityText}`;
+                    `Mô hình "${modelName}" chưa thể đưa ra dự đoán.`;
             }
 
             predictionResults.appendChild(row);
+        }
+        function addSummaryResult(positiveCount, total, successCount) {
+            const row = document.createElement("li");
+
+            row.className = "summary-result";
+
+            row.textContent =
+                `Có ${positiveCount}/${total} mô hình dự đoán bạn có nguy cơ bị tiểu đường.`;
+
+            predictionResults.appendChild(row);
+
+            if (successCount < total) {
+                const warning = document.createElement("p");
+
+                warning.textContent =
+                    `Lưu ý: Chỉ có ${successCount}/${total} mô hình trả về kết quả. Các mô hình lỗi không được tính là dự đoán âm tính.`;
+
+                warning.className = "summary-warning";
+
+                predictionResults.appendChild(warning);
+            }
         }
 
         function updateModelSelection() {
@@ -576,10 +604,12 @@
             const values = readFeatures();
             if (!values) return;
 
+            // Tính BMI từ chiều cao và cân nặng
             const heightM = values.HeightCm / 100;
 
             const bmi = values.WeightKg / (heightM * heightM);
 
+            // Dữ liệu gửi đến Backend
             const modelFeatures = {
                 Pregnancies: values.Pregnancies,
                 Glucose: values.Glucose,
@@ -594,6 +624,7 @@
 
             cancelRequest();
 
+            // Chọn một mô hình hoặc cả 11 mô hình
             const selectedModel = runAllModels.checked
                 ? "all"
                 : modelSelect.value;
@@ -622,15 +653,19 @@
             );
 
             try {
+                // Chỉ gửi một request đến Backend
                 const response = await fetch(API_URL, {
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
+
                     body: JSON.stringify({
                         model: selectedModel,
                         features: modelFeatures
                     }),
+
                     signal: controller.signal
                 });
 
@@ -642,38 +677,69 @@
                     );
                 }
 
+                if (activeRequest !== controller) return;
+
+                // Trường hợp chạy cả 11 mô hình
                 if (selectedModel === "all") {
+
                     if (!Array.isArray(data.results)) {
                         throw new Error(
-                            "Backend trả về dữ liệu không đúng cấu trúc."
+                            "Dữ liệu trả về không hợp lệ."
                         );
                     }
 
+                    const total = data.total ?? data.results.length;
+
+                    const successCount = data.success_count ??
+                        data.results.filter(
+                            item => item.prediction === 0 ||
+                                    item.prediction === 1
+                        ).length;
+
+                    // Đếm số mô hình dự đoán Outcome = 1
+                    const positiveCount = data.results.filter(
+                        item => item.prediction === 1
+                    ).length;
+
                     showResult(
-                        `Hoàn thành ${data.success_count}/${data.total} mô hình`,
-                        "Kết quả dự đoán của 11 cấu hình mô hình:"
+                        `Hoàn thành ${successCount}/${total} mô hình`,
+                        "Kết quả dự đoán của từng mô hình:"
                     );
 
+                    // Hiển thị từng mô hình
                     for (const item of data.results) {
                         addModelResult(item);
                     }
 
+                    // Dòng tổng kết luôn nằm cuối cùng
+                    addSummaryResult(
+                        positiveCount,
+                        total,
+                        successCount
+                    );
+
                 } else {
-                    if (![0, 1].includes(data.prediction)) {
+
+                    // Trường hợp chỉ chạy một mô hình
+                    if (
+                        data.prediction !== 0 &&
+                        data.prediction !== 1
+                    ) {
                         throw new Error(
-                            "Backend không trả về nhãn dự đoán hợp lệ."
+                            "Mô hình không trả về kết quả hợp lệ."
                         );
                     }
 
                     showResult(
                         "Đã có kết quả",
-                        "Kết quả do mô hình được lựa chọn trả về:"
+                        "Kết quả dự đoán:"
                     );
 
                     addModelResult(data);
                 }
 
             } catch (error) {
+
                 if (activeRequest === controller) {
                     showResult(
                         "Không thể hoàn thành dự đoán",

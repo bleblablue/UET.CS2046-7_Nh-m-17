@@ -1,9 +1,8 @@
-# cac thu vien can cai dat
-fastapi
-uvicorn[standard]
-pandas
-numpy
-scikit-learn
-imbalanced-learn
-joblib
-tensorflow
+fastapi>=0.115
+uvicorn[standard]>=0.34
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.7,<2
+imbalanced-learn>=0.14,<0.15
+joblib>=1.4
+tensorflow==2.21.0

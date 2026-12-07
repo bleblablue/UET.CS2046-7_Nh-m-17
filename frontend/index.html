@@ -245,6 +245,12 @@
             font-size: 17px;
         }
 
+        .input-note {
+            font-size: 13px;
+            color: #eabf76;
+            margin-bottom: 8px;
+        }
+
         #message {
             font-size: 15px;
         }
@@ -402,7 +408,14 @@
                 <h2>Kết quả dự đoán</h2>
 
                 <h3 id="status">Chờ phân tích</h3>
-                <p id="message">Nhập chỉ số, chọn mô hình rồi bấm "Phân tích"</p>
+
+                <p class="input-note">
+                    Chỉ số nào không đo được, hãy điền là 0.
+                </p>
+
+                <p id="message">
+                    Nhập chỉ số, chọn mô hình rồi bấm "Phân tích"
+                </p>
 
                 <ul id="predictionResults"></ul>
             </section>
